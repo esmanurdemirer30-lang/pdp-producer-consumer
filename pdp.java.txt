@@ -1,0 +1,204 @@
+/****************************************************************************
+**                             PDP ÖDEVİ                                    
+**  ÖĞRENCİ ADI SOYADI : Esma Nur Demirer
+**  ÖĞRENCİ NUMARASI   : 1240606072
+****************************************************************************/
+
+import java.util.LinkedList;
+import java.util.Queue;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.locks.Condition;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReentrantLock;
+
+// Hocanın kontrol sistemi için sınıf adı küçük harfle 'odev' olarak ayarlandı.
+public class odev {
+    private static final int ELEMAN_SAYISI = 100_000; 
+    private static final int KAPASITE = 10;           
+
+    public static void main(String[] args) throws InterruptedException {
+        System.out.println("====== PRODUCER-CONSUMER PDP ODEV TESTI ======");
+        System.out.println("Öğrenci: Esma Nur Demirer (1240606072)\n");
+
+        // 1. Ardışık (Sequential) Çalışma
+        long baslangicSeq = System.currentTimeMillis();
+        ardisikCalis();
+        long bitisSeq = System.currentTimeMillis();
+        long sureSeq = bitisSeq - baslangicSeq;
+        System.out.println("1) Ardisik (Sequential) Sure: " + sureSeq + " ms");
+
+        // 2. Synchronized ile Eşzamanlı Çalışma
+        SynchronizedBuffer syncBuffer = new SynchronizedBuffer(KAPASITE);
+        long baslangicSync = System.currentTimeMillis();
+        eszamanliCalis(syncBuffer);
+        long bitisSync = System.currentTimeMillis();
+        long sureSync = bitisSync - baslangicSync;
+        System.out.println("2) Concurrent (Synchronized) Sure: " + sureSync + " ms");
+
+        // 3. ReentrantLock ile Eşzamanlı Çalışma
+        LockBuffer lockBuffer = new LockBuffer(KAPASITE);
+        long baslangicLock = System.currentTimeMillis();
+        eszamanliCalis(lockBuffer);
+        long bitisLock = System.currentTimeMillis();
+        long sureLock = bitisLock - baslangicLock;
+        System.out.println("3) Concurrent (ReentrantLock) Sure: " + sureLock + " ms");
+
+        // 4. Semaphore ile Eşzamanlı Çalışma
+        SemaphoreBuffer semBuffer = new SemaphoreBuffer(KAPASITE);
+        long baslangicSem = System.currentTimeMillis();
+        eszamanliCalis(semBuffer);
+        long bitisSem = System.currentTimeMillis();
+        long sureSem = bitisSem - baslangicSem;
+        System.out.println("4) Concurrent (Semaphore) Sure: " + sureSem + " ms\n");
+    }
+
+    private static void ardisikCalis() {
+        Queue<Integer> geciciKuyruk = new LinkedList<>();
+        for (int i = 0; i < ELEMAN_SAYISI; i++) {
+            double yuk = Math.sin(i) * Math.cos(i); 
+            geciciKuyruk.add(i);
+        }
+        for (int i = 0; i < ELEMAN_SAYISI; i++) {
+            double yuk = Math.sin(i) * Math.cos(i);
+            geciciKuyruk.poll();
+        }
+    }
+
+    private static void eszamanliCalis(Buffer buffer) throws InterruptedException {
+        Thread uretici = new Thread(() -> {
+            try {
+                for (int i = 0; i < ELEMAN_SAYISI; i++) {
+                    double yuk = Math.sin(i) * Math.cos(i);
+                    buffer.produce(i);
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+
+        Thread tuketici = new Thread(() -> {
+            try {
+                for (int i = 0; i < ELEMAN_SAYISI; i++) {
+                    double yuk = Math.sin(i) * Math.cos(i);
+                    buffer.consume();
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+
+        uretici.start();
+        tuketici.start();
+        uretici.join();
+        tuketici.join();
+    }
+}
+
+// Ortak Buffer Arayüzü
+interface Buffer {
+    void produce(int value) throws InterruptedException;
+    int consume() throws InterruptedException;
+}
+
+// (a) Çözüm 1: Synchronized Yöntemi
+class SynchronizedBuffer implements Buffer {
+    private final Queue<Integer> queue = new LinkedList<>();
+    private final int kapasite;
+
+    public SynchronizedBuffer(int kapasite) {
+        this.kapasite = kapasite;
+    }
+
+    @Override
+    public synchronized void produce(int value) throws InterruptedException {
+        while (queue.size() == kapasite) {
+            wait(); 
+        }
+        queue.add(value);
+        notifyAll(); 
+    }
+
+    @Override
+    public synchronized int consume() throws InterruptedException {
+        while (queue.isEmpty()) {
+            wait(); 
+        }
+        int value = queue.poll();
+        notifyAll(); 
+        return value;
+    }
+}
+
+// (a) Çözüm 2: ReentrantLock Yöntemi
+class LockBuffer implements Buffer {
+    private final Queue<Integer> queue = new LinkedList<>();
+    private final int kapasite;
+    private final Lock lock = new ReentrantLock();
+    private final Condition bosDegil = lock.newCondition();
+    private final Condition doluDegil = lock.newCondition();
+
+    public LockBuffer(int kapasite) {
+        this.kapasite = kapasite;
+    }
+
+    @Override
+    public void produce(int value) throws InterruptedException {
+        lock.lock(); 
+        try {
+            while (queue.size() == kapasite) {
+                doluDegil.await(); 
+            }
+            queue.add(value);
+            bosDegil.signal(); 
+        } finally {
+            lock.unlock(); 
+        }
+    }
+
+    @Override
+    public int consume() throws InterruptedException {
+        lock.lock();
+        try {
+            while (queue.isEmpty()) {
+                bosDegil.await(); 
+            }
+            int value = queue.poll();
+            doluDegil.signal(); 
+            return value;
+        } finally {
+            lock.unlock();
+        }
+    }
+}
+
+// (a) Çözüm 3: Semaphore Yöntemi
+class SemaphoreBuffer implements Buffer {
+    private final Queue<Integer> queue = new LinkedList<>();
+    private final Semaphore semUretici;
+    private final Semaphore semTuketici;
+    private final Semaphore mutex = new Semaphore(1); 
+
+    public SemaphoreBuffer(int kapasite) {
+        this.semUretici = new Semaphore(kapasite); 
+        this.semTuketici = new Semaphore(0);       
+    }
+
+    @Override
+    public void produce(int value) throws InterruptedException {
+        semUretici.acquire(); 
+        mutex.acquire();       
+        queue.add(value);
+        mutex.release();       
+        semTuketici.release(); 
+    }
+
+    @Override
+    public int consume() throws InterruptedException {
+        semTuketici.acquire(); 
+        mutex.acquire();
+        int value = queue.poll();
+        mutex.release();
+        semUretici.release(); 
+        return value;
+    }
+}
