@@ -1,24 +1,21 @@
-# Multithreaded Producer-Consumer Synchronization
+# Producer-Consumer Concurrency Benchmark
 
-A Java implementation of the classic **Producer-Consumer (Bounded-Buffer) problem**, demonstrating thread synchronization, mutual exclusion, and race condition prevention in concurrent programming.
+A Java performance benchmark comparing **Sequential Execution** against three classic **Concurrent Synchronization Mechanisms** (`synchronized`, `ReentrantLock`, and `Semaphore`) on the **Producer-Consumer (Bounded-Buffer) problem**.
 
 ## Overview
-In multi-threaded environments, coordinating access to shared resources without causing deadlocks or data corruption is critical. This project simulates concurrent producer and consumer threads operating on a shared fixed-size buffer, ensuring thread-safe execution.
+Coordinating access to a shared fixed-size buffer without causing deadlocks or race conditions is a core challenge in concurrent programming. This project processes **100,000 items** with simulated CPU workload (`Math.sin` / `Math.cos`) across a buffer of capacity **10**, measuring and comparing execution times (in milliseconds) across different synchronization strategies.
 
-## Key Concepts & Mechanisms
-* **Mutual Exclusion (`synchronized` / `Lock`):** Prevents simultaneous access to the critical section (shared buffer).
-* **Thread Communication (`wait()` / `notifyAll()` or `BlockingQueue`):** Manages buffer states (`empty` and `full` slots) to synchronize thread execution without busy-waiting.
-* **Deadlock & Race Condition Prevention:** Guarantees data integrity under concurrent read and write operations.
+## Synchronization Approaches Implemented
+1. **Sequential Execution (Baseline):** Single-threaded execution without concurrency overhead.
+2. **Intrinsic Locks (`synchronized`):** Uses Java's built-in monitor locks with `wait()` and `notifyAll()`.
+3. **Explicit Locks (`ReentrantLock`):** Uses `ReentrantLock` paired with separate `notEmpty` and `notFull` `Condition` variables to reduce unnecessary thread wake-ups.
+4. **Counting Semaphores (`Semaphore`):** Coordinates `emptySlots` and `fullSlots` alongside a binary `mutex` semaphore for critical section protection.
 
 ## Tech Stack
-* **Language:** Java
-* **Libraries:** Java Concurrency API (`java.lang.Thread`, `java.util.concurrent`)
-* **Environment:** JDK (Java Development Kit)
+* **Language:** Java (JDK 8+)
+* **Packages:** `java.util.concurrent` (`Semaphore`, `ReentrantLock`, `Condition`)
 
 ## Getting Started
-
-### Prerequisites
-Ensure you have the Java Development Kit (JDK 8 or higher) installed on your machine.
 
 ### Compilation & Execution
 1. Clone the repository:
