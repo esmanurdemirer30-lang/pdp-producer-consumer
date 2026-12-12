@@ -1,4 +1,11 @@
-# Producer-Consumer Concurrency Benchmark
+#  Producer-Consumer Concurrency Benchmark
+
+![Java](https://img.shields.io/badge/Language-Java-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
+![Concurrency](https://img.shields.io/badge/Focus-Multithreading%20%26%20Synchronization-blueviolet?style=flat-square)
+![Benchmark](https://img.shields.io/badge/Workload-100K%20Items%20CPU--Bound-orange?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
+
+A Java performance benchmark comparing **Sequential Execution** against three classic Concurrent Synchronization Mechanisms (`synchronized`, `ReentrantLock`, and `Semaphore`) on the Producer-Consumer (Bounded-Buffer) problem.
 
 A Java performance benchmark comparing **Sequential Execution** against three classic **Concurrent Synchronization Mechanisms** (`synchronized`, `ReentrantLock`, and `Semaphore`) on the **Producer-Consumer (Bounded-Buffer) problem**.
 
